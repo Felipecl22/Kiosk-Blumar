@@ -316,6 +316,7 @@
 
     (function initPecerasCompartido() {
       const URL_DATOS_REMOTO = "https://raw.githubusercontent.com/Felipecl22/Kiosk-Blumar/main/Data.xlsx";
+      const URL_DATOS2_REMOTO = "https://raw.githubusercontent.com/Felipecl22/Kiosk-Blumar/main/Data2.xlsx";
       const POLL_MS = 60000;
 
       let datosGlobales = [];
@@ -325,6 +326,7 @@
       let errorData = "";
       let errorData2 = "";
       let ultimoHashData = "";
+      let ultimoHashData2 = "";
       const instancias = [];
 
       const CENTROS_MAGALLANES = new Set([
@@ -590,6 +592,13 @@
         return { clase: "c-none", num: strVal || "—", texto: "Sin dato", cat: 0 };
       }
 
+      function calcularFirmaBuffer(buf) {
+        const bytes = new Uint8Array(buf);
+        const head = Array.from(bytes.slice(0, 64)).join(",");
+        const tail = Array.from(bytes.slice(-64)).join(",");
+        return `${buf.byteLength}:${head}:${tail}`;
+      }
+
       function notificarTodas() {
         for (const inst of instancias) {
           inst.sincronizarDatos();
@@ -649,86 +658,117 @@
         errorData = "";
       }
 
+      function parsearWorkbookData2(wb, nombreOrigen) {
+        const acumuladas = [];
+        for (const sheetName of wb.SheetNames) {
+          const rows = leerFilasHoja(wb.Sheets[sheetName]);
+          if (!rows.length) continue;
+
+          for (const r of rows) {
+            const centroRaw = buscarColumnaPorNombre(r, ["nombre_centro", "nombre centro", "centro"]) ?? "";
+            const m2Raw = buscarColumnaPorNombre(r, [
+              "suma de m2 lavados",
+              "m2 lavados",
+              "m2_lavados",
+              "suma_de_m2_lavados",
+              "m2"
+            ]);
+            const fechaData2Raw = buscarColumnaPorNombre(r, [
+              "fecha",
+              "fecha_lavado",
+              "fecha lavado",
+              "fecha_evento",
+              "fecha evento",
+              "fecha_inspeccion",
+              "fecha inspeccion"
+            ]) ?? "";
+
+            const centro = String(centroRaw).trim();
+            const m2Num = parsearNumero(m2Raw);
+            if (!centro || Number.isNaN(m2Num)) continue;
+
+            acumuladas.push({
+              _centro: centro,
+              _centroNorm: normalizarTexto(centro),
+              _m2: m2Num,
+              _fechaIso: aIsoFecha(fechaData2Raw)
+            });
+          }
+        }
+
+        if (!acumuladas.length) {
+          throw new Error("Sin filas válidas de centro/m2 en Data2");
+        }
+
+        archivoLavadoNombre = nombreOrigen;
+        datosLavadoGlobales = acumuladas;
+        errorData2 = "";
+      }
+
       async function cargarArchivoData(file) {
         if (!file) return;
         try {
-          const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: "array" });
           parsearWorkbookData(wb, file.name);
+          ultimoHashData = calcularFirmaBuffer(buf);
         } catch (err) {
           errorData = "Error Data: " + err.message;
         }
         notificarTodas();
       }
 
-      async function sincronizarDataRemota() {
-        try {
-          const resp = await fetch(`${URL_DATOS_REMOTO}?t=${Date.now()}`, { cache: "no-store" });
-          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-          const buf = await resp.arrayBuffer();
-          const hash = `${buf.byteLength}:${new Uint8Array(buf).slice(0, 64).join(",")}:${new Uint8Array(buf).slice(-64).join(",")}`;
-          if (hash === ultimoHashData && datosGlobales.length > 0) return;
-
-          const wb = XLSX.read(buf, { type: "array" });
-          parsearWorkbookData(wb, "GitHub: Data.xlsx");
-          ultimoHashData = hash;
-          notificarTodas();
-        } catch (_) {
-          // Si falla la red o se está subiendo el archivo, conserva los datos actuales y reintenta en el próximo ciclo
-        }
-      }
-
       async function cargarArchivoData2(file) {
         if (!file) return;
-        errorData2 = "";
         try {
-          const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
-          const acumuladas = [];
-
-          for (const sheetName of wb.SheetNames) {
-            const rows = leerFilasHoja(wb.Sheets[sheetName]);
-            if (!rows.length) continue;
-
-            for (const r of rows) {
-              const centroRaw = buscarColumnaPorNombre(r, ["nombre_centro", "nombre centro", "centro"]) ?? "";
-              const m2Raw = buscarColumnaPorNombre(r, [
-                "suma de m2 lavados",
-                "m2 lavados",
-                "m2_lavados",
-                "suma_de_m2_lavados",
-                "m2"
-              ]);
-              const fechaData2Raw = buscarColumnaPorNombre(r, [
-                "fecha",
-                "fecha_lavado",
-                "fecha lavado",
-                "fecha_evento",
-                "fecha evento",
-                "fecha_inspeccion",
-                "fecha inspeccion"
-              ]) ?? "";
-
-              const centro = String(centroRaw).trim();
-              const m2Num = parsearNumero(m2Raw);
-              if (!centro || Number.isNaN(m2Num)) continue;
-
-              acumuladas.push({
-                _centro: centro,
-                _centroNorm: normalizarTexto(centro),
-                _m2: m2Num,
-                _fechaIso: aIsoFecha(fechaData2Raw)
-              });
-            }
-          }
-
-          archivoLavadoNombre = file.name;
-          datosLavadoGlobales = acumuladas;
-          if (!datosLavadoGlobales.length) {
-            errorData2 = "Sin filas válidas de centro/m2 en Data2";
-          }
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: "array" });
+          parsearWorkbookData2(wb, file.name);
+          ultimoHashData2 = calcularFirmaBuffer(buf);
         } catch (err) {
           errorData2 = "Error Data2: " + err.message;
         }
         notificarTodas();
+      }
+
+      async function sincronizarDataRemota() {
+        let huboCambio = false;
+
+        try {
+          const resp = await fetch(`${URL_DATOS_REMOTO}?t=${Date.now()}`, { cache: "no-store" });
+          if (resp.ok) {
+            const buf = await resp.arrayBuffer();
+            const hash = calcularFirmaBuffer(buf);
+            if (hash !== ultimoHashData || datosGlobales.length === 0) {
+              const wb = XLSX.read(buf, { type: "array" });
+              parsearWorkbookData(wb, "GitHub: Data.xlsx");
+              ultimoHashData = hash;
+              huboCambio = true;
+            }
+          }
+        } catch (_) {
+          // Conserva los datos actuales si falla la red o se está subiendo el archivo
+        }
+
+        try {
+          const resp2 = await fetch(`${URL_DATOS2_REMOTO}?t=${Date.now()}`, { cache: "no-store" });
+          if (resp2.ok) {
+            const buf2 = await resp2.arrayBuffer();
+            const hash2 = calcularFirmaBuffer(buf2);
+            if (hash2 !== ultimoHashData2 || datosLavadoGlobales.length === 0) {
+              const wb2 = XLSX.read(buf2, { type: "array" });
+              parsearWorkbookData2(wb2, "GitHub: Data2.xlsx");
+              ultimoHashData2 = hash2;
+              huboCambio = true;
+            }
+          }
+        } catch (_) {
+          // Conserva los datos actuales si falla la red o se está subiendo el archivo
+        }
+
+        if (huboCambio) {
+          notificarTodas();
+        }
       }
 
       function crearInstancia(hostId, regionFija) {
@@ -918,7 +958,7 @@
               font-family: ui-monospace, monospace;
               font-size: 10.5px;
               color: var(--accent);
-              max-width: 82px;
+              max-width: 96px;
               overflow: hidden;
               text-overflow: ellipsis;
               white-space: nowrap;
@@ -1581,7 +1621,7 @@
 
             <main class="centros-grid" id="contenedor">
               <div class="empty-state">
-                <b>Peceras — Nivel de Fijación 5 y Nivel de Fijación 10 (${regionFija})</b> · Sincronizando <b>Data.xlsx</b> desde GitHub o cárgala manualmente arriba.
+                <b>Peceras — Nivel de Fijación 5 y Nivel de Fijación 10 (${regionFija})</b> · Sincronizando <b>Data.xlsx</b> y <b>Data2.xlsx</b> desde GitHub o cárgala manualmente arriba.
               </div>
             </main>
 
