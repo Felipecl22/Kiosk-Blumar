@@ -1,0 +1,1922 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <title>Kiosk — Blumar</title>
+  <style>
+    html,
+    body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: #050811;
+      overflow: hidden;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .brand-text {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    #navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 82px;
+      background: linear-gradient(135deg, #0a1929 0%, #162234 55%, #0c1826 100%);
+      border-bottom: 2px solid rgba(74, 158, 255, 0.28);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.65);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      gap: 16px;
+      z-index: 1000;
+    }
+
+    #navbar img {
+      height: 58px;
+      width: auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    #nav-links {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+    }
+
+    #nav-links span {
+      padding: 10px 16px;
+      opacity: 0.68;
+      cursor: pointer;
+      border-radius: 8px;
+      transition: background-color 0.2s ease, opacity 0.2s ease, border-color 0.2s ease;
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: 0.3px;
+      border: 1px solid transparent;
+      display: inline-block;
+      white-space: nowrap;
+    }
+
+    #nav-links span:hover {
+      opacity: 0.95;
+      background: rgba(74, 158, 255, 0.12);
+      border-color: rgba(74, 158, 255, 0.3);
+    }
+
+    #nav-links span.active {
+      opacity: 1;
+      font-weight: 700;
+      background: rgba(74, 158, 255, 0.2);
+      border-color: rgba(74, 158, 255, 0.55);
+      box-shadow: 0 0 16px rgba(74, 158, 255, 0.22);
+    }
+
+    #status {
+      white-space: nowrap;
+      font-size: 14px;
+      opacity: 0.92;
+      font-family: ui-monospace, 'Courier New', monospace;
+      letter-spacing: 0.4px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    #pauseButton {
+      background: rgba(74, 158, 255, 0.22);
+      color: #7cc0ff;
+      border: 1px solid rgba(74, 158, 255, 0.5);
+      padding: 9px 16px;
+      cursor: pointer;
+      font-weight: 700;
+      border-radius: 8px;
+      text-transform: uppercase;
+      font-size: 12px;
+      letter-spacing: 1px;
+    }
+
+    #pauseButton:hover {
+      background: rgba(74, 158, 255, 0.34);
+      color: #ffffff;
+    }
+
+    #fullscreenBtn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 8px;
+      color: rgba(255, 255, 255, 0.85);
+      cursor: pointer;
+      font-size: 18px;
+      padding: 6px 10px;
+      line-height: 1;
+    }
+
+    #fullscreenBtn:hover {
+      color: white;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .section {
+      position: fixed;
+      top: 82px;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      opacity: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .section.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    .peceras-host {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: hidden;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="splash" style="position:fixed; inset:0; background:#0a1929; display:flex; flex-direction:column;
+       align-items:center; justify-content:center; z-index:9999; cursor:pointer;" onclick="startKiosk()">
+    <img src="Sello.png" alt="Blumar" style="height:110px; margin-bottom:20px;">
+    <div style="font-family:'Montserrat',sans-serif; font-size:36px; font-weight:800; letter-spacing:4px; color:white; margin-bottom:8px;">
+      BLUMAR</div>
+    <div style="color:rgba(125,211,252,0.9); font-size:16px; letter-spacing:2.5px; margin-bottom:44px; font-family:Arial,sans-serif;">
+      KIOSK DASHBOARD</div>
+    <div style="background:rgba(56,189,248,0.2); border:1.5px solid rgba(56,189,248,0.55);
+         color:#7dd3fc; padding:16px 46px; border-radius:12px; font-size:18px; font-weight:700; letter-spacing:1.2px;">
+      ▶ INICIAR</div>
+  </div>
+
+  <div id="navbar">
+    <div class="brand">
+      <img src="Sello.png" alt="Sello">
+      <span class="brand-text">BLUMAR</span>
+    </div>
+    <div id="nav-links">
+      <span data-index="0" class="active">Clima Aysén</span>
+      <span data-index="1">Clima Punta Arenas</span>
+      <span data-index="2">Score Aysén</span>
+      <span data-index="3">Score Magallanes</span>
+    </div>
+    <div id="status">
+      <span id="countdown"></span>
+      <span>|</span>
+      <span id="clock"></span>
+      <button id="pauseButton">Pausar</button>
+      <button id="fullscreenBtn" title="Pantalla completa">⛶</button>
+    </div>
+  </div>
+
+  <div class="section active">
+    <iframe src="https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=mm&metricTemp=°C&metricWind=default&zoom=8&overlay=wind&product=ecmwf&level=surface&lat=-45.783&lon=-72.702&detailLat=-45.437&detailLon=-72.702&detail=true&message=true"></iframe>
+  </div>
+
+  <div class="section">
+    <iframe src="https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=default&metricTemp=default&metricWind=default&zoom=8&overlay=wind&product=ecmwf&level=surface&lat=-53.459&lon=-70.906&detailLat=-53.163&detailLon=-70.908&detail=true&message=true"></iframe>
+  </div>
+
+  <div class="section">
+    <div id="pecerasAysen" class="peceras-host"></div>
+  </div>
+
+  <div class="section">
+    <div id="pecerasMagallanes" class="peceras-host"></div>
+  </div>
+
+  <script>
+    const INTERVAL = 30;
+    const sections = document.querySelectorAll(".section");
+    const navItems = document.querySelectorAll("#nav-links span");
+    const countdownEl = document.getElementById("countdown");
+    const pauseButton = document.getElementById("pauseButton");
+
+    let index = 0;
+    let remaining = INTERVAL;
+    let autoRotate = true;
+
+    function goToSection(newIndex) {
+      const total = sections.length;
+      const target = ((newIndex % total) + total) % total;
+      sections[index].classList.remove("active");
+      navItems[index].classList.remove("active");
+      index = target;
+      sections[index].classList.add("active");
+      navItems[index].classList.add("active");
+      remaining = INTERVAL;
+      countdownEl.textContent = autoRotate ? `Siguiente en ${remaining}s` : "Rotación pausada";
+    }
+
+    setInterval(() => {
+      if (!autoRotate) return;
+      remaining--;
+      countdownEl.textContent = `Siguiente en ${remaining}s`;
+      if (remaining <= 0) {
+        goToSection(index + 1);
+      }
+    }, 1000);
+
+    navItems.forEach((item, i) => {
+      item.addEventListener("click", () => goToSection(i));
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") goToSection(index + 1);
+      else if (e.key === "ArrowLeft") goToSection(index - 1);
+      else if (e.key === "1") goToSection(0);
+      else if (e.key === "2") goToSection(1);
+      else if (e.key === "3") goToSection(2);
+      else if (e.key === "4") goToSection(3);
+      else if (e.key === " " || e.key === "MediaPlayPause") {
+        e.preventDefault();
+        pauseButton.click();
+      }
+    });
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("clock").textContent = now.toLocaleDateString("es-CL") + " " + now.toLocaleTimeString("es-CL");
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    pauseButton.addEventListener("click", () => {
+      autoRotate = !autoRotate;
+      pauseButton.textContent = autoRotate ? "Pausar" : "Reanudar";
+      countdownEl.textContent = autoRotate ? `Siguiente en ${remaining}s` : "Rotación pausada";
+    });
+
+    const fullscreenBtn = document.getElementById("fullscreenBtn");
+
+    function syncFullscreenIcon() {
+      fullscreenBtn.textContent = document.fullscreenElement ? "✕" : "⛶";
+      fullscreenBtn.title = document.fullscreenElement ? "Salir de pantalla completa" : "Pantalla completa";
+    }
+
+    fullscreenBtn.addEventListener("click", async () => {
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+        } else {
+          await document.exitFullscreen();
+        }
+      } catch (_) {}
+      syncFullscreenIcon();
+    });
+
+    document.addEventListener("fullscreenchange", syncFullscreenIcon);
+
+    async function startKiosk() {
+      document.getElementById("splash").style.display = "none";
+      try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        }
+      } catch (_) {}
+      syncFullscreenIcon();
+    }
+
+    countdownEl.textContent = `Siguiente en ${INTERVAL}s`;
+
+    (function initPecerasCompartido() {
+      const URL_DATOS_REMOTO = "https://raw.githubusercontent.com/Felipecl22/Kiosk-Blumar/main/Data.xlsx";
+      const POLL_MS = 60000;
+
+      let datosGlobales = [];
+      let datosLavadoGlobales = [];
+      let archivoPecerasNombre = "";
+      let archivoLavadoNombre = "";
+      let errorData = "";
+      let errorData2 = "";
+      let ultimoHashData = "";
+      const instancias = [];
+
+      const CENTROS_MAGALLANES = new Set([
+        "w punta vergara",
+        "Punta Vergara W",
+        "Maria Olvido",
+        "e punta vergara",
+        "canal señoret",
+        "marta",
+        "isla juan",
+        "punta laura",
+        "mina elena",
+        "est. maría olvido",
+        "bahía león",
+        "estero riquelme",
+        "canal bertrand",
+        "navarro 2",
+        "navarro 3",
+        "puerto guzman",
+        "gomez carreño",
+        "perez de arce",
+        "cordova 1",
+        "cordova 2",
+        "cordova 33 aust",
+        "cordova 22 aust"
+      ]);
+
+      const COORDS_CENTROS_NORM = new Map([
+        ["w punta vergara", { lat: -53.62, lon: -72.18 }],
+        ["e punta vergara", { lat: -53.58, lon: -72.02 }],
+        ["maria olvido", { lat: -53.85, lon: -71.55 }],
+        ["est. maria olvido", { lat: -53.85, lon: -71.55 }],
+        ["canal senoret", { lat: -51.72, lon: -72.52 }],
+        ["marta", { lat: -52.88, lon: -71.35 }],
+        ["isla juan", { lat: -53.35, lon: -72.42 }],
+        ["punta laura", { lat: -53.22, lon: -71.12 }],
+        ["mina elena", { lat: -53.15, lon: -71.25 }],
+        ["bahia leon", { lat: -53.68, lon: -71.48 }],
+        ["estero riquelme", { lat: -53.52, lon: -72.65 }],
+        ["canal bertrand", { lat: -53.42, lon: -72.32 }],
+        ["navarro 2", { lat: -53.78, lon: -71.88 }],
+        ["navarro 3", { lat: -53.74, lon: -71.75 }],
+        ["puerto guzman", { lat: -53.28, lon: -72.12 }],
+        ["gomez carreno", { lat: -53.48, lon: -71.42 }],
+        ["perez de arce", { lat: -53.64, lon: -71.28 }],
+        ["cordova 1", { lat: -53.92, lon: -72.25 }],
+        ["cordova 2", { lat: -53.96, lon: -72.15 }],
+        ["cordova 33 aust", { lat: -54.02, lon: -72.05 }],
+        ["cordova 22 aust", { lat: -53.88, lon: -72.35 }],
+        ["caleta graves", { lat: -45.52, lon: -73.68 }],
+        ["estero navarro", { lat: -45.75, lon: -73.45 }],
+        ["nw isla grande", { lat: -45.38, lon: -73.85 }],
+        ["rio los palos", { lat: -45.34, lon: -72.78 }],
+        ["isla surgidero", { lat: -45.64, lon: -73.92 }]
+      ]);
+
+      function normalizarTexto(txt) {
+        return String(txt ?? "")
+          .trim()
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/\s+/g, " ");
+      }
+
+      const MAGALLANES_NORM = new Set([...CENTROS_MAGALLANES].map(normalizarTexto));
+
+      function obtenerRegion(nombreCentro) {
+        return MAGALLANES_NORM.has(normalizarTexto(nombreCentro)) ? "Magallanes" : "Aysén";
+      }
+
+      function obtenerCoordenadaCentro(nombreCentro, idx, regionFija) {
+        const norm = normalizarTexto(nombreCentro);
+        if (COORDS_CENTROS_NORM.has(norm)) {
+          return COORDS_CENTROS_NORM.get(norm);
+        }
+        let hash = 0;
+        for (let i = 0; i < norm.length; i++) {
+          hash = ((hash << 5) - hash + norm.charCodeAt(i) + idx * 17) | 0;
+        }
+        const u = ((hash >>> 0) % 1000) / 1000;
+        const v = ((((hash * 1664525 + 1013904223) >>> 0)) % 1000) / 1000;
+        if (regionFija === "Magallanes") {
+          return {
+            lat: -53.0 - v * 1.15,
+            lon: -72.7 + u * 1.65
+          };
+        }
+        return {
+          lat: -44.8 - v * 1.85,
+          lon: -74.3 + u * 1.85
+        };
+      }
+
+      function compararJaulasAsc(a, b) {
+        return String(a.jaula).localeCompare(String(b.jaula), undefined, {
+          numeric: true,
+          sensitivity: "base"
+        });
+      }
+
+      function aIsoFecha(val) {
+        if (val === null || val === undefined || val === "") return "";
+        const txt = String(val).trim().toLowerCase();
+        if (txt === "(en blanco)" || txt === "en blanco" || txt === "n/a" || txt === "-") return "";
+
+        if (typeof val === "number") {
+          const d = XLSX.SSF.parse_date_code(val);
+          if (d) {
+            return `${d.y}-${String(d.m).padStart(2, "0")}-${String(d.d).padStart(2, "0")}`;
+          }
+        }
+        if (val instanceof Date && !Number.isNaN(val.getTime())) {
+          return val.toISOString().slice(0, 10);
+        }
+        const dmy = txt.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+        if (dmy) {
+          return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
+        }
+        const ymd = txt.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+        if (ymd) {
+          return `${ymd[1]}-${ymd[2].padStart(2, "0")}-${ymd[3].padStart(2, "0")}`;
+        }
+        return "";
+      }
+
+      function formatearMesesEtiqueta(mesesExactos) {
+        const redondeado = Math.round(mesesExactos * 10) / 10;
+        return Number.isInteger(redondeado) ? `${redondeado}m` : `${redondeado.toFixed(1)}m`;
+      }
+
+      function parsearNumero(val) {
+        if (val === null || val === undefined || val === "") return NaN;
+        if (typeof val === "number") return val;
+        const limpio = String(val).trim().replace(/\s+/g, "").replace(",", ".");
+        const n = Number(limpio);
+        if (!Number.isNaN(n)) return n;
+        const sinPuntos = limpio.replace(/\./g, "");
+        return Number(sinPuntos);
+      }
+
+      function formatearM2Lavados(sumaM2, tieneRegistros) {
+        if (!tieneRegistros || sumaM2 === null || Number.isNaN(sumaM2)) {
+          return {
+            texto: "Lavado: —",
+            detalle: "Sin registros de M2 lavados (Data2)"
+          };
+        }
+        const formateado = Math.round(sumaM2).toLocaleString("es-CL");
+        return {
+          texto: `Lavado: ${formateado} m²`,
+          detalle: `Acumulado M2 Lavados del centro: ${formateado} m²`
+        };
+      }
+
+      function obtenerHoyIso() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, "0");
+        const d = String(now.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      function buscarColumnaPorNombre(row, candidatosNorm) {
+        for (const k of Object.keys(row)) {
+          const kn = normalizarTexto(k);
+          if (candidatosNorm.some(cand => kn === cand || kn.includes(cand))) {
+            return row[k];
+          }
+        }
+        return undefined;
+      }
+
+      function leerFilasHoja(sheet) {
+        const directas = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+        if (directas.length) return directas;
+
+        const matriz = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+        if (!matriz.length) return [];
+
+        const idxHeader = matriz.findIndex(fila =>
+          fila.some(celda => normalizarTexto(celda) !== "")
+        );
+        if (idxHeader < 0) return [];
+
+        const cols = matriz[idxHeader].map((c, idx) => {
+          const limpio = String(c ?? "").trim();
+          return limpio || `col_${idx}`;
+        });
+
+        return matriz.slice(idxHeader + 1).map(fila => {
+          const obj = {};
+          cols.forEach((colName, idx) => {
+            obj[colName] = fila[idx] ?? "";
+          });
+          return obj;
+        });
+      }
+
+      function calcularTiempoEnAgua(fechaInstalacionIso, fechaHoyIso) {
+        if (!fechaInstalacionIso || !fechaHoyIso) {
+          return {
+            texto: "—m agua",
+            detalle: "Sin fecha_instalacion",
+            diasNum: null,
+            mesesNum: null
+          };
+        }
+        const [y1, m1, d1] = fechaInstalacionIso.split("-").map(Number);
+        const [y2, m2, d2] = fechaHoyIso.split("-").map(Number);
+
+        const dtInst = new Date(Date.UTC(y1, m1 - 1, d1));
+        const dtHoy = new Date(Date.UTC(y2, m2 - 1, d2));
+
+        if (Number.isNaN(dtInst.getTime()) || Number.isNaN(dtHoy.getTime())) {
+          return {
+            texto: "—m agua",
+            detalle: "Fecha_instalacion inválida",
+            diasNum: null,
+            mesesNum: null
+          };
+        }
+
+        const diffDias = Math.max(0, (dtHoy - dtInst) / (1000 * 60 * 60 * 24));
+        const mesesExactos = diffDias / 30.4375;
+        const etiqueta = formatearMesesEtiqueta(mesesExactos);
+
+        return {
+          texto: `${etiqueta} agua`,
+          detalle: `${etiqueta} en el agua (${Math.round(diffDias)} días · inst: ${fechaInstalacionIso} / hoy: ${fechaHoyIso})`,
+          diasNum: diffDias,
+          mesesNum: mesesExactos
+        };
+      }
+
+      function formatearPromedioAgua(jaulas) {
+        const validosMeses = jaulas
+          .map(j => j.agua?.mesesNum)
+          .filter(v => typeof v === "number" && !Number.isNaN(v));
+
+        if (!validosMeses.length) {
+          return { texto: "Prom. agua: —", detalle: "Sin fecha_instalacion válida en el centro" };
+        }
+
+        const promMeses = validosMeses.reduce((acc, v) => acc + v, 0) / validosMeses.length;
+        const etiqueta = formatearMesesEtiqueta(promMeses);
+
+        return {
+          texto: `Prom. agua: ${etiqueta}`,
+          detalle: `Promedio en agua (${validosMeses.length} jaulas con fecha_instalacion): ${etiqueta}`
+        };
+      }
+
+      function infoSemaforo(val) {
+        const strVal = String(val ?? "").trim();
+        const n = Number(strVal);
+        if (strVal !== "" && !Number.isNaN(n)) {
+          if (n === 1) return { clase: "c-1", num: n, texto: "Sin Alerta", cat: 1 };
+          if (n === 2) return { clase: "c-2", num: n, texto: "Atención", cat: 2 };
+          if (n === 3) return { clase: "c-3", num: n, texto: "Alerta", cat: 3 };
+          if (n === 4 || n === 5) return { clase: `c-${n}`, num: n, texto: "Prioridad Inm.", cat: 4 };
+        }
+        return { clase: "c-none", num: strVal || "—", texto: "Sin dato", cat: 0 };
+      }
+
+      function notificarTodas() {
+        for (const inst of instancias) {
+          inst.sincronizarDatos();
+        }
+      }
+
+      function parsearWorkbookData(wb, nombreOrigen) {
+        const acumuladas = [];
+        for (const sheetName of wb.SheetNames) {
+          const rows = leerFilasHoja(wb.Sheets[sheetName]);
+          if (!rows.length) continue;
+
+          rows.forEach((r, rowIdx) => {
+            const centroRaw = buscarColumnaPorNombre(r, ["nombre_centro", "nombre centro", "centro"]) ?? "";
+            const jaulaRaw = buscarColumnaPorNombre(r, ["numero_jaula", "numero jaula", "jaula"]) ?? "";
+            const inspRaw = buscarColumnaPorNombre(r, [
+              "fecha_inspeccion",
+              "fecha inspeccion",
+              "fecha_de_inspeccion",
+              "fecha de inspeccion",
+              "inspeccion"
+            ]) ?? "";
+            const instRaw = buscarColumnaPorNombre(r, ["fecha_instalacion", "fecha instalacion"]) ?? "";
+            const scoreRaw = buscarColumnaPorNombre(r, [
+              "ponderacion_pecera_entero",
+              "ponderacion pecera entero",
+              "onderacion_pecera_entero"
+            ]) ?? "";
+            const n5Raw = buscarColumnaPorNombre(r, ["nivel_fijacion_5", "nivel fijacion 5"]) ?? "";
+            const n10Raw = buscarColumnaPorNombre(r, ["nivel_fijacion_10", "nivel fijacion 10"]) ?? "";
+
+            const centro = String(centroRaw).trim();
+            const jaula = String(jaulaRaw).trim();
+            if (!centro || !jaula) return;
+
+            acumuladas.push({
+              _rowIdx: rowIdx,
+              _centro: centro,
+              _centroNorm: normalizarTexto(centro),
+              _region: obtenerRegion(centro),
+              _jaula: jaula,
+              _fechaInspeccionIso: aIsoFecha(inspRaw),
+              _fechaInstalacionIso: aIsoFecha(instRaw),
+              _scoreRaw: scoreRaw,
+              _fij5: n5Raw,
+              _fij10: n10Raw
+            });
+          });
+        }
+
+        if (!acumuladas.length) {
+          throw new Error("Sin filas válidas de centro/jaula en Data");
+        }
+
+        archivoPecerasNombre = nombreOrigen;
+        datosGlobales = acumuladas;
+        errorData = "";
+      }
+
+      async function cargarArchivoData(file) {
+        if (!file) return;
+        try {
+          const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+          parsearWorkbookData(wb, file.name);
+        } catch (err) {
+          errorData = "Error Data: " + err.message;
+        }
+        notificarTodas();
+      }
+
+      async function sincronizarDataRemota() {
+        try {
+          const resp = await fetch(`${URL_DATOS_REMOTO}?t=${Date.now()}`, { cache: "no-store" });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const buf = await resp.arrayBuffer();
+          const hash = `${buf.byteLength}:${new Uint8Array(buf).slice(0, 64).join(",")}:${new Uint8Array(buf).slice(-64).join(",")}`;
+          if (hash === ultimoHashData && datosGlobales.length > 0) return;
+
+          const wb = XLSX.read(buf, { type: "array" });
+          parsearWorkbookData(wb, "GitHub: Data.xlsx");
+          ultimoHashData = hash;
+          notificarTodas();
+        } catch (_) {
+          // Si falla la red o se está subiendo el archivo, conserva los datos actuales y reintenta en el próximo ciclo
+        }
+      }
+
+      async function cargarArchivoData2(file) {
+        if (!file) return;
+        errorData2 = "";
+        try {
+          const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+          const acumuladas = [];
+
+          for (const sheetName of wb.SheetNames) {
+            const rows = leerFilasHoja(wb.Sheets[sheetName]);
+            if (!rows.length) continue;
+
+            for (const r of rows) {
+              const centroRaw = buscarColumnaPorNombre(r, ["nombre_centro", "nombre centro", "centro"]) ?? "";
+              const m2Raw = buscarColumnaPorNombre(r, [
+                "suma de m2 lavados",
+                "m2 lavados",
+                "m2_lavados",
+                "suma_de_m2_lavados",
+                "m2"
+              ]);
+              const fechaData2Raw = buscarColumnaPorNombre(r, [
+                "fecha",
+                "fecha_lavado",
+                "fecha lavado",
+                "fecha_evento",
+                "fecha evento",
+                "fecha_inspeccion",
+                "fecha inspeccion"
+              ]) ?? "";
+
+              const centro = String(centroRaw).trim();
+              const m2Num = parsearNumero(m2Raw);
+              if (!centro || Number.isNaN(m2Num)) continue;
+
+              acumuladas.push({
+                _centro: centro,
+                _centroNorm: normalizarTexto(centro),
+                _m2: m2Num,
+                _fechaIso: aIsoFecha(fechaData2Raw)
+              });
+            }
+          }
+
+          archivoLavadoNombre = file.name;
+          datosLavadoGlobales = acumuladas;
+          if (!datosLavadoGlobales.length) {
+            errorData2 = "Sin filas válidas de centro/m2 en Data2";
+          }
+        } catch (err) {
+          errorData2 = "Error Data2: " + err.message;
+        }
+        notificarTodas();
+      }
+
+      function crearInstancia(hostId, regionFija) {
+        const host = document.getElementById(hostId);
+        if (!host) return;
+        const shadow = host.attachShadow({ mode: "open" });
+
+        shadow.innerHTML = `
+          <style>
+            :host {
+              display: block;
+              width: 100%;
+              height: 100%;
+              overflow: hidden;
+              box-sizing: border-box;
+              --bg-base: #070c17;
+              --bg-panel: #0f1829;
+              --border-subtle: rgba(148, 163, 184, 0.22);
+              --text-main: #f8fafc;
+              --text-muted: #94a3b8;
+              --accent: #38bdf8;
+
+              --c1: #10b981;
+              --c1-bg: rgba(16, 185, 129, 0.18);
+              --c2: #facc15;
+              --c2-bg: rgba(250, 204, 21, 0.18);
+              --c3: #f97316;
+              --c3-bg: rgba(249, 115, 22, 0.2);
+              --c4: #ef4444;
+              --c4-bg: rgba(239, 68, 68, 0.22);
+              --c0: #64748b;
+              --c0-bg: rgba(100, 116, 139, 0.16);
+            }
+
+            *, *::before, *::after {
+              box-sizing: border-box;
+              margin: 0;
+              padding: 0;
+            }
+
+            .wrap {
+              width: 100%;
+              height: 100%;
+              overflow: hidden;
+              background-color: var(--bg-base);
+              color: var(--text-main);
+              font-family: 'Segoe UI', Arial, sans-serif;
+              padding: 6px 12px 8px;
+              font-size: 13px;
+              display: grid;
+              grid-template-rows: auto auto minmax(0, 1fr) auto;
+              gap: 6px;
+            }
+
+            .hud-header {
+              position: relative;
+              z-index: 2;
+              background: var(--bg-panel);
+              border: 1px solid var(--border-subtle);
+              border-radius: 8px;
+              padding: 5px 10px;
+              display: flex;
+              flex-wrap: nowrap;
+              align-items: center;
+              justify-content: space-between;
+              gap: 8px;
+              overflow: hidden;
+            }
+
+            .brand {
+              display: flex;
+              align-items: center;
+              gap: 7px;
+              flex-wrap: nowrap;
+              min-width: 0;
+            }
+
+            .pulse-dot {
+              width: 8px;
+              height: 8px;
+              border-radius: 50%;
+              background: var(--accent);
+              flex-shrink: 0;
+            }
+
+            .brand h2 {
+              font-size: 13.5px;
+              font-weight: 800;
+              letter-spacing: 0.04em;
+              text-transform: uppercase;
+              color: #f8fafc;
+              white-space: nowrap;
+            }
+
+            .sub-spec {
+              font-size: 10px;
+              font-weight: 700;
+              color: #7dd3fc;
+              background: rgba(56, 189, 248, 0.14);
+              padding: 2px 6px;
+              border-radius: 5px;
+              border: 1px solid rgba(56, 189, 248, 0.35);
+              white-space: nowrap;
+            }
+
+            .region-pill {
+              font-family: ui-monospace, monospace;
+              font-size: 11px;
+              font-weight: 800;
+              text-transform: uppercase;
+              color: #34d399;
+              background: rgba(16, 185, 129, 0.16);
+              padding: 2px 7px;
+              border-radius: 5px;
+              border: 1px solid rgba(16, 185, 129, 0.4);
+              white-space: nowrap;
+            }
+
+            .hoy-pill {
+              font-family: ui-monospace, monospace;
+              font-size: 11px;
+              font-weight: 700;
+              color: #e2e8f0;
+              background: #1e293b;
+              padding: 2px 7px;
+              border-radius: 5px;
+              border: 1px solid var(--border-subtle);
+              white-space: nowrap;
+            }
+
+            .controls-inline {
+              display: flex;
+              gap: 7px;
+              align-items: center;
+              flex-wrap: nowrap;
+              flex-shrink: 0;
+            }
+
+            .control-item {
+              display: flex;
+              align-items: center;
+              gap: 4px;
+              flex-shrink: 0;
+            }
+
+            .control-item label {
+              font-size: 10.5px;
+              text-transform: uppercase;
+              letter-spacing: 0.04em;
+              color: var(--text-muted);
+              font-weight: 700;
+              white-space: nowrap;
+            }
+
+            input[type="file"] { display: none; }
+
+            .btn-upload {
+              display: inline-flex;
+              align-items: center;
+              gap: 4px;
+              background: #0284c7;
+              color: #fff;
+              font-size: 11.5px;
+              font-weight: 700;
+              padding: 3px 8px;
+              border-radius: 5px;
+              border: 1px solid rgba(125, 211, 252, 0.45);
+              cursor: pointer;
+              white-space: nowrap;
+            }
+
+            .btn-upload:hover {
+              background: #0ea5e9;
+            }
+
+            .btn-upload-lav {
+              background: #0e7490;
+              border-color: rgba(103, 232, 249, 0.45);
+            }
+
+            .btn-upload-lav:hover {
+              background: #06b6d4;
+              color: #051018;
+            }
+
+            .file-name {
+              font-family: ui-monospace, monospace;
+              font-size: 10.5px;
+              color: var(--accent);
+              max-width: 82px;
+              overflow: hidden;
+              text-overflow: ellipsis;
+              white-space: nowrap;
+            }
+
+            .file-name.lav {
+              color: #67e8f9;
+            }
+
+            select, input[type="date"] {
+              background: #090f1d;
+              color: var(--text-main);
+              border: 1px solid var(--border-subtle);
+              border-radius: 5px;
+              padding: 2.5px 6px;
+              font-size: 11.5px;
+              font-family: inherit;
+              outline: none;
+              color-scheme: dark;
+            }
+
+            .estado-pill {
+              font-family: ui-monospace, monospace;
+              font-size: 11px;
+              color: #cbd5e1;
+              background: #090f1d;
+              padding: 3px 8px;
+              border-radius: 5px;
+              border: 1px solid var(--border-subtle);
+              white-space: nowrap;
+              flex-shrink: 0;
+            }
+
+            .kpi-strip {
+              position: relative;
+              z-index: 2;
+              display: grid;
+              grid-template-columns: repeat(5, 1fr);
+              gap: 8px;
+            }
+
+            .kpi-card {
+              position: relative;
+              overflow: hidden;
+              background: var(--bg-panel);
+              border: 1px solid var(--border-subtle);
+              border-radius: 8px;
+              padding: 5px 12px;
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              min-height: 42px;
+            }
+
+            .kpi-card::before {
+              content: "";
+              position: absolute;
+              top: 0; left: 0; right: 0;
+              height: 3px;
+              background: var(--kpi-color, var(--accent));
+            }
+
+            .kpi-label {
+              font-size: 11.5px;
+              text-transform: uppercase;
+              letter-spacing: 0.05em;
+              color: #f1f5f9;
+              font-weight: 800;
+              line-height: 1.1;
+            }
+
+            .kpi-sub {
+              font-size: 9.5px;
+              color: var(--text-muted);
+              font-family: ui-monospace, monospace;
+              margin-top: 1px;
+            }
+
+            .kpi-val {
+              font-family: ui-monospace, monospace;
+              font-size: 24px;
+              font-weight: 900;
+              line-height: 1;
+              color: var(--kpi-color, var(--accent));
+            }
+
+            .centros-grid {
+              position: relative;
+              z-index: 1;
+              display: grid;
+              grid-template-columns: repeat(4, minmax(0, 1fr));
+              gap: 7px;
+              align-content: start;
+              min-height: 0;
+              overflow: hidden;
+            }
+
+            .centro-bloque {
+              position: relative;
+              z-index: 1;
+              background: var(--bg-panel);
+              border: 1px solid var(--border-subtle);
+              border-radius: 8px;
+              padding: 6px 8px;
+              display: flex;
+              flex-direction: column;
+              gap: 5px;
+              overflow: hidden;
+            }
+
+            .centro-header {
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              flex-wrap: nowrap;
+              gap: 4px;
+              padding-bottom: 4px;
+              border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+              overflow: hidden;
+            }
+
+            .centro-titulo {
+              font-size: 15.5px;
+              font-weight: 900;
+              color: #ffffff;
+              display: flex;
+              align-items: center;
+              gap: 5px;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+              letter-spacing: 0.01em;
+              min-width: 0;
+            }
+
+            .centro-titulo::before {
+              content: "";
+              width: 4px;
+              height: 14px;
+              background: var(--accent);
+              border-radius: 2px;
+              flex-shrink: 0;
+            }
+
+            .centro-meta {
+              display: flex;
+              align-items: center;
+              flex-wrap: nowrap;
+              gap: 3px;
+              flex-shrink: 0;
+            }
+
+            .prom-agua-tag {
+              font-family: ui-monospace, monospace;
+              font-size: 9px;
+              font-weight: 800;
+              color: #fde68a;
+              background: rgba(245, 158, 11, 0.16);
+              border: 1px solid rgba(245, 158, 11, 0.42);
+              padding: 1px 4px;
+              border-radius: 4px;
+              white-space: nowrap;
+            }
+
+            .lavado-tag {
+              font-family: ui-monospace, monospace;
+              font-size: 9px;
+              font-weight: 800;
+              color: #67e8f9;
+              background: rgba(6, 182, 212, 0.16);
+              border: 1px solid rgba(6, 182, 212, 0.45);
+              padding: 1px 4px;
+              border-radius: 4px;
+              white-space: nowrap;
+            }
+
+            .lavado-tag.sin-dato {
+              color: #94a3b8;
+              background: rgba(100, 116, 139, 0.14);
+              border-color: rgba(100, 116, 139, 0.35);
+            }
+
+            .region-tag {
+              font-family: ui-monospace, monospace;
+              font-size: 9px;
+              font-weight: 700;
+              text-transform: uppercase;
+              padding: 1px 4px;
+              border-radius: 4px;
+              border: 1px solid rgba(56, 189, 248, 0.35);
+              background: rgba(56, 189, 248, 0.12);
+              color: #7dd3fc;
+              white-space: nowrap;
+            }
+
+            .centro-badge {
+              font-family: ui-monospace, monospace;
+              font-size: 10px;
+              font-weight: 800;
+              color: #f8fafc;
+              background: #090f1d;
+              padding: 1px 5px;
+              border-radius: 4px;
+              border: 1px solid rgba(148, 163, 184, 0.32);
+              white-space: nowrap;
+            }
+
+            .grilla {
+              display: grid;
+              grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+              gap: 4px;
+              overflow: hidden;
+            }
+
+            .jaula {
+              position: relative;
+              width: 100%;
+              border-radius: 6px;
+              padding: 3.5px 3px;
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              justify-content: center;
+              gap: 2px;
+              text-align: center;
+              border: 1.5px solid transparent;
+              overflow: hidden;
+              min-height: 48px;
+            }
+
+            .jaula::before {
+              content: "";
+              position: absolute;
+              top: 0; left: 0; right: 0;
+              height: 2.5px;
+              border-radius: 5px 5px 0 0;
+            }
+
+            .jaula-top {
+              width: 100%;
+              display: flex;
+              justify-content: flex-end;
+              align-items: center;
+              line-height: 1;
+              height: 6px;
+              padding-right: 1px;
+            }
+
+            .led {
+              position: relative;
+              width: 6.5px;
+              height: 6.5px;
+              border-radius: 50%;
+              display: inline-block;
+            }
+
+            @keyframes parpadeoAlerta {
+              0%, 100% { opacity: 1; }
+              50% { opacity: 0.25; }
+            }
+
+            @keyframes ondaAlerta {
+              0% {
+                transform: scale(1);
+                opacity: 0.82;
+              }
+              100% {
+                transform: scale(var(--onda-max, 2.9));
+                opacity: 0;
+              }
+            }
+
+            .jaula-num {
+              font-family: ui-monospace, monospace;
+              font-size: 15px;
+              font-weight: 900;
+              line-height: 1.05;
+              letter-spacing: -0.01em;
+            }
+
+            .jaula-estado {
+              font-size: 9.5px;
+              font-weight: 900;
+              text-transform: uppercase;
+              letter-spacing: 0.01em;
+              line-height: 1.05;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+              max-width: 100%;
+            }
+
+            .jaula-agua {
+              font-family: ui-monospace, monospace;
+              font-size: 9.5px;
+              font-weight: 800;
+              color: #f8fafc;
+              background: rgba(2, 6, 23, 0.62);
+              border-radius: 3px;
+              padding: 0.5px 4px;
+              line-height: 1.05;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+              max-width: 100%;
+            }
+
+            .c-1 { background: var(--c1-bg); border-color: rgba(16, 185, 129, 0.45); color: #d1fae5; }
+            .c-1::before, .c-1 .led { background: var(--c1); }
+            .c-1 .jaula-estado { color: #34d399; }
+
+            .c-2 { background: var(--c2-bg); border-color: rgba(250, 204, 21, 0.45); color: #fef9c3; }
+            .c-2::before, .c-2 .led { background: var(--c2); }
+            .c-2 .jaula-estado { color: #fde047; }
+
+            .c-3 { background: var(--c3-bg); border-color: rgba(249, 115, 22, 0.52); color: #ffedd5; }
+            .c-3::before, .c-3 .led { background: var(--c3); }
+            .c-3 .led {
+              animation: parpadeoAlerta 0.85s ease-in-out infinite;
+            }
+            .c-3 .led::after {
+              content: "";
+              position: absolute;
+              inset: 0;
+              border-radius: 50%;
+              border: 1.5px solid #f97316;
+              opacity: 0;
+              pointer-events: none;
+              will-change: transform, opacity;
+              --onda-max: 2.9;
+              animation: ondaAlerta 1.55s ease-out infinite;
+            }
+            .c-3 .jaula-estado { color: #fb923c; }
+
+            .c-4, .c-5 { background: var(--c4-bg); border-color: rgba(239, 68, 68, 0.58); color: #fee2e2; }
+            .c-4::before, .c-5::before, .c-4 .led, .c-5 .led { background: var(--c4); }
+            .c-4 .led, .c-5 .led {
+              animation: parpadeoAlerta 0.48s ease-in-out infinite;
+            }
+            .c-4 .led::after, .c-5 .led::after {
+              content: "";
+              position: absolute;
+              inset: 0;
+              border-radius: 50%;
+              border: 1.5px solid #ef4444;
+              opacity: 0;
+              pointer-events: none;
+              will-change: transform, opacity;
+              --onda-max: 3.6;
+              animation: ondaAlerta 0.9s ease-out infinite;
+            }
+            .c-4 .jaula-estado, .c-5 .jaula-estado { color: #f87171; }
+
+            .c-none { background: var(--c0-bg); border-color: rgba(100, 116, 139, 0.35); color: #cbd5e1; }
+            .c-none::before, .c-none .led { background: var(--c0); }
+            .c-none .jaula-estado { color: #94a3b8; }
+
+            .empty-state {
+              grid-column: 1 / -1;
+              text-align: center;
+              padding: 18px 14px;
+              color: var(--text-muted);
+              border: 1px dashed var(--border-subtle);
+              border-radius: 8px;
+              font-size: 13px;
+            }
+
+            /* === MAPA DE PUNTOS === */
+            .mapa-panel {
+              position: relative;
+              z-index: 2;
+              background: var(--bg-panel);
+              border: 1px solid var(--border-subtle);
+              border-radius: 8px;
+              padding: 6px 10px;
+              overflow: hidden;
+            }
+
+            .mapa-header {
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              flex-wrap: nowrap;
+              gap: 6px;
+              margin-bottom: 4px;
+              padding-bottom: 3px;
+              border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+            }
+
+            .mapa-titulo {
+              font-size: 12px;
+              font-weight: 800;
+              letter-spacing: 0.04em;
+              text-transform: uppercase;
+              color: #f8fafc;
+              display: flex;
+              align-items: center;
+              gap: 7px;
+              white-space: nowrap;
+            }
+
+            .ronc-chip {
+              font-family: ui-monospace, monospace;
+              font-size: 9.5px;
+              font-weight: 800;
+              color: #38bdf8;
+              background: rgba(56, 189, 248, 0.15);
+              border: 1px solid rgba(56, 189, 248, 0.45);
+              padding: 1px 6px;
+              border-radius: 4px;
+              white-space: nowrap;
+            }
+
+            .mapa-rango {
+              font-family: ui-monospace, monospace;
+              font-size: 10px;
+              color: #cbd5e1;
+              background: #090f1d;
+              border: 1px solid var(--border-subtle);
+              padding: 1.5px 7px;
+              border-radius: 4px;
+              white-space: nowrap;
+            }
+
+            .mapa-canvas {
+              position: relative;
+              width: 100%;
+              height: 132px;
+              background:
+                radial-gradient(circle at 50% 50%, rgba(15, 28, 48, 0.96) 0%, #060b14 100%),
+                linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+              background-size: 100% 100%, 80px 80px, 80px 80px;
+              border: 1px solid rgba(148, 163, 184, 0.18);
+              border-radius: 6px;
+              overflow: hidden;
+            }
+
+            .mapa-empty {
+              position: absolute;
+              inset: 0;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              color: var(--text-muted);
+              font-size: 12px;
+              font-weight: 600;
+            }
+
+            .map-node {
+              position: absolute;
+              transform: translate(-50%, -50%);
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              pointer-events: auto;
+              user-select: none;
+              z-index: 2;
+            }
+
+            .map-node.activo {
+              z-index: 20;
+            }
+
+            .node-anchor {
+              position: relative;
+              width: 14px;
+              height: 14px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+            }
+
+            .node-dot {
+              width: 7px;
+              height: 7px;
+              border-radius: 50%;
+              background: #475569;
+              border: 1.5px solid rgba(148, 163, 184, 0.45);
+              z-index: 3;
+            }
+
+            .map-node.activo .node-dot {
+              width: 10px;
+              height: 10px;
+              background: #38bdf8;
+              border: 2px solid #ffffff;
+              box-shadow: 0 0 12px #38bdf8;
+            }
+
+            .sonar-wave {
+              position: absolute;
+              inset: 0;
+              border-radius: 50%;
+              border: 1.5px solid #38bdf8;
+              opacity: 0;
+              pointer-events: none;
+              will-change: transform, opacity;
+              animation: roncSonarWave 2s ease-out infinite;
+            }
+
+            .sonar-wave.w2 {
+              animation-delay: 1s;
+            }
+
+            @keyframes roncSonarWave {
+              0% {
+                transform: scale(0.8);
+                opacity: 0.9;
+              }
+              100% {
+                transform: scale(4.2);
+                opacity: 0;
+              }
+            }
+
+            .ronc-pin {
+              position: absolute;
+              bottom: 13px;
+              left: 50%;
+              transform: translateX(-50%);
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              pointer-events: none;
+              z-index: 5;
+            }
+
+            .ronc-badge {
+              display: inline-block;
+              background: #082f49;
+              border: 1px solid #38bdf8;
+              border-radius: 4px;
+              padding: 1px 4px;
+              font-family: ui-monospace, monospace;
+              font-size: 8px;
+              font-weight: 900;
+              letter-spacing: 0.06em;
+              color: #7dd3fc;
+              white-space: nowrap;
+            }
+
+            .ronc-pointer {
+              width: 0;
+              height: 0;
+              border-left: 4px solid transparent;
+              border-right: 4px solid transparent;
+              border-top: 5px solid #38bdf8;
+              margin-top: -1px;
+            }
+
+            .node-label {
+              margin-top: 1.5px;
+              font-size: 10px;
+              font-weight: 600;
+              color: #94a3b8;
+              white-space: nowrap;
+              text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+            }
+
+            .map-node.activo .node-label {
+              color: #ffffff;
+              font-weight: 800;
+              background: rgba(8, 47, 73, 0.92);
+              border: 1px solid rgba(56, 189, 248, 0.65);
+              padding: 1px 4px;
+              border-radius: 4px;
+            }
+
+            .node-date {
+              margin-top: 1px;
+              font-family: ui-monospace, monospace;
+              font-size: 9px;
+              font-weight: 800;
+              color: #38bdf8;
+              white-space: nowrap;
+              text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+            }
+          </style>
+
+          <div class="wrap">
+            <header class="hud-header">
+              <div class="brand">
+                <div class="pulse-dot"></div>
+                <h2>Peceras — Nivel de Fijación 5 y Nivel de Fijación 10</h2>
+                <span class="region-pill">${regionFija}</span>
+                <span class="sub-spec">INSP. VS INST. AGUA</span>
+                <span class="hoy-pill" id="hoyBadge">HOY: —</span>
+              </div>
+
+              <div class="controls-inline">
+                <div class="control-item">
+                  <label for="archivoData" class="btn-upload" title="Cargar archivo Data (peceras)">⬆ Data</label>
+                  <span class="file-name" id="nombreData">Sin Data</span>
+                  <input type="file" id="archivoData" accept=".xlsx,.xls" />
+                </div>
+
+                <div class="control-item">
+                  <label for="archivoData2" class="btn-upload btn-upload-lav" title="Cargar archivo Data2 (acumulado m² lavados y fecha por centro)">⬆ Data2</label>
+                  <span class="file-name lav" id="nombreData2">Sin Data2</span>
+                  <input type="file" id="archivoData2" accept=".xlsx,.xls" />
+                </div>
+
+                <div class="control-item">
+                  <label for="filtroCentro">Centro</label>
+                  <select id="filtroCentro"><option value="">Todos</option></select>
+                </div>
+
+                <div class="control-item">
+                  <label for="fechaIn">Insp. In</label>
+                  <input type="date" id="fechaIn" />
+                </div>
+
+                <div class="control-item">
+                  <label for="fechaOut">Insp. Out</label>
+                  <input type="date" id="fechaOut" />
+                </div>
+              </div>
+
+              <div class="estado-pill" id="estado">CARGANDO DATA DESDE GITHUB...</div>
+            </header>
+
+            <section class="kpi-strip">
+              <div class="kpi-card" style="--kpi-color:#38bdf8">
+                <div>
+                  <div class="kpi-label">Total Jaulas</div>
+                  <div class="kpi-sub">${regionFija} · Fij. 5 y 10</div>
+                </div>
+                <span class="kpi-val" id="kpiTotal">0</span>
+              </div>
+              <div class="kpi-card" style="--kpi-color:#10b981">
+                <div>
+                  <div class="kpi-label">Sin Alerta</div>
+                  <div class="kpi-sub">Score 1</div>
+                </div>
+                <span class="kpi-val" id="kpi1">0</span>
+              </div>
+              <div class="kpi-card" style="--kpi-color:#facc15">
+                <div>
+                  <div class="kpi-label">Atención</div>
+                  <div class="kpi-sub">Score 2</div>
+                </div>
+                <span class="kpi-val" id="kpi2">0</span>
+              </div>
+              <div class="kpi-card" style="--kpi-color:#f97316">
+                <div>
+                  <div class="kpi-label">Alerta</div>
+                  <div class="kpi-sub">Score 3</div>
+                </div>
+                <span class="kpi-val" id="kpi3">0</span>
+              </div>
+              <div class="kpi-card" style="--kpi-color:#ef4444">
+                <div>
+                  <div class="kpi-label">Prioridad Inm.</div>
+                  <div class="kpi-sub">Score 4 - 5</div>
+                </div>
+                <span class="kpi-val" id="kpi45">0</span>
+              </div>
+            </section>
+
+            <main class="centros-grid" id="contenedor">
+              <div class="empty-state">
+                <b>Peceras — Nivel de Fijación 5 y Nivel de Fijación 10 (${regionFija})</b> · Sincronizando <b>Data.xlsx</b> desde GitHub o cárgala manualmente arriba.
+              </div>
+            </main>
+
+            <section class="mapa-panel">
+              <div class="mapa-header">
+                <div class="mapa-titulo">
+                  <span>Mapa de Puntos — Centros ${regionFija}</span>
+                  <span class="ronc-chip">RONC LAVADO</span>
+                </div>
+                <div class="mapa-rango" id="mapaRangoInfo">Rango: sin filtro de fecha</div>
+              </div>
+              <div class="mapa-canvas" id="mapaCanvas"></div>
+            </section>
+          </div>
+        `;
+
+        function renderizarMapaPuntos(puntos) {
+          const canvas = shadow.getElementById("mapaCanvas");
+          if (!canvas) return;
+
+          if (!puntos || !puntos.length) {
+            canvas.innerHTML = `<div class="mapa-empty">Sin centros registrados para ${regionFija}</div>`;
+            return;
+          }
+
+          let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
+          for (const p of puntos) {
+            if (p.lon < minLon) minLon = p.lon;
+            if (p.lon > maxLon) maxLon = p.lon;
+            if (p.lat < minLat) minLat = p.lat;
+            if (p.lat > maxLat) maxLat = p.lat;
+          }
+
+          if (Math.abs(maxLon - minLon) < 0.15) {
+            minLon -= 0.4;
+            maxLon += 0.4;
+          }
+          if (Math.abs(maxLat - minLat) < 0.15) {
+            minLat -= 0.35;
+            maxLat += 0.35;
+          }
+
+          const padXPct = 7;
+          const padYPct = 24;
+          const usableWPct = 100 - padXPct * 2;
+          const usableHPct = 100 - padYPct * 2;
+
+          canvas.innerHTML = puntos.map(p => {
+            const nx = (p.lon - minLon) / (maxLon - minLon);
+            const ny = (maxLat - p.lat) / (maxLat - minLat);
+            const leftPct = (padXPct + nx * usableWPct).toFixed(2);
+            const topPct = (padYPct + ny * usableHPct).toFixed(2);
+            const m2Txt = p.m2EnRango > 0 ? ` · ${Math.round(p.m2EnRango).toLocaleString("es-CL")} m²` : "";
+            const tooltip = p.enRango
+              ? `RONC en centro: ${p.centro} | Fecha: ${p.fechaEnRango || "N/A"}${m2Txt}`
+              : `${p.centro} · Sin lavado RONC en rango`;
+
+            return `
+              <div class="map-node ${p.enRango ? "activo" : ""}" style="left:${leftPct}%; top:${topPct}%;" title="${tooltip}">
+                <div class="node-anchor">
+                  ${p.enRango ? `
+                    <span class="sonar-wave"></span>
+                    <span class="sonar-wave w2"></span>
+                    <div class="ronc-pin">
+                      <span class="ronc-badge">RONC</span>
+                      <span class="ronc-pointer"></span>
+                    </div>
+                  ` : ""}
+                  <span class="node-dot"></span>
+                </div>
+                <div class="node-label">${p.centro}</div>
+                ${p.enRango && p.fechaEnRango ? `<div class="node-date">${p.fechaEnRango}</div>` : ""}
+              </div>
+            `;
+          }).join("");
+        }
+
+        function actualizarOpcionesCentro() {
+          const selCentro = shadow.getElementById("filtroCentro");
+          const valorPrevio = selCentro.value;
+
+          const centrosDeRegion = new Set();
+          for (const r of datosGlobales) {
+            if (r._region === regionFija && r._centro) centrosDeRegion.add(r._centro);
+          }
+          for (const item of datosLavadoGlobales) {
+            if (obtenerRegion(item._centro) === regionFija && item._centro) {
+              centrosDeRegion.add(item._centro);
+            }
+          }
+
+          const centrosUnicos = [...centrosDeRegion].sort((a, b) => a.localeCompare(b, "es"));
+
+          selCentro.innerHTML = `<option value="">Todos</option>` +
+            centrosUnicos.map(c => `<option value="${c}">${c}</option>`).join("");
+
+          selCentro.value = centrosUnicos.includes(valorPrevio) ? valorPrevio : "";
+        }
+
+        function esInspeccionMasReciente(cand, actual) {
+          if (!actual) return true;
+          const fCand = cand._fechaInspeccionIso || "";
+          const fAct = actual._fechaInspeccionIso || "";
+          if (fCand !== fAct) return fCand > fAct;
+          return cand._rowIdx >= actual._rowIdx;
+        }
+
+        function fechaDentroRango(fechaIso, desde, hasta) {
+          if (!desde && !hasta) return true;
+          if (!fechaIso) return false;
+          if (desde && fechaIso < desde) return false;
+          if (hasta && fechaIso > hasta) return false;
+          return true;
+        }
+
+        function renderizar() {
+          const hoyIso = obtenerHoyIso();
+          shadow.getElementById("hoyBadge").textContent = `HOY: ${hoyIso}`;
+
+          const elData = shadow.getElementById("nombreData");
+          elData.textContent = archivoPecerasNombre || "Sin Data";
+          elData.title = archivoPecerasNombre || "Sin Data";
+
+          const elData2 = shadow.getElementById("nombreData2");
+          elData2.textContent = archivoLavadoNombre || "Sin Data2";
+          elData2.title = archivoLavadoNombre || "Sin Data2";
+
+          if (errorData || errorData2) {
+            shadow.getElementById("estado").textContent = errorData || errorData2;
+            return;
+          }
+
+          const centroSel = shadow.getElementById("filtroCentro").value;
+          const desde = shadow.getElementById("fechaIn").value;
+          const hasta = shadow.getElementById("fechaOut").value;
+          const hayFiltroFecha = Boolean(desde || hasta);
+
+          const rangoTxt = hayFiltroFecha
+            ? `Rango: ${desde || "inicio"} → ${hasta || "fin"}`
+            : "Rango: todos los registros Data2";
+          shadow.getElementById("mapaRangoInfo").textContent = rangoTxt;
+
+          const registrosFiltrados = datosGlobales.filter(r => {
+            if (r._region !== regionFija) return false;
+            if (centroSel && r._centro !== centroSel) return false;
+            if (hayFiltroFecha) {
+              const fInsp = r._fechaInspeccionIso || "";
+              if (!fInsp) return false;
+              if (desde && fInsp < desde) return false;
+              if (hasta && fInsp > hasta) return false;
+            }
+            return true;
+          });
+
+          const jaulaMap = new Map();
+          for (const r of registrosFiltrados) {
+            const claveJaula = `${r._centroNorm}__${normalizarTexto(r._jaula)}`;
+            if (esInspeccionMasReciente(r, jaulaMap.get(claveJaula))) {
+              jaulaMap.set(claveJaula, r);
+            }
+          }
+
+          const jaulasConsolidadas = [...jaulaMap.values()];
+
+          const m2PorCentroNorm = new Map();
+          const eventosData2PorCentroNorm = new Map();
+          for (const item of datosLavadoGlobales) {
+            const prev = m2PorCentroNorm.get(item._centroNorm) || 0;
+            m2PorCentroNorm.set(item._centroNorm, prev + item._m2);
+            if (!eventosData2PorCentroNorm.has(item._centroNorm)) {
+              eventosData2PorCentroNorm.set(item._centroNorm, []);
+            }
+            eventosData2PorCentroNorm.get(item._centroNorm).push({
+              fechaIso: item._fechaIso || "",
+              m2: item._m2
+            });
+          }
+
+          shadow.getElementById("estado").textContent =
+            `${jaulasConsolidadas.length} JAULAS (DATA:${datosGlobales.length} / DATA2:${datosLavadoGlobales.length}) | ${regionFija.toUpperCase()}`;
+
+          let c1 = 0, c2 = 0, c3 = 0, c45 = 0, totalJaulas = 0;
+          const porCentro = {};
+
+          for (const r of jaulasConsolidadas) {
+            const centro = r._centro;
+            const jaula = r._jaula;
+            if (!centro || !jaula) continue;
+
+            const fechaInsp = r._fechaInspeccionIso || "";
+            const fechaInst = r._fechaInstalacionIso || "";
+            const info = infoSemaforo(r._scoreRaw);
+            const agua = calcularTiempoEnAgua(fechaInst, hoyIso);
+
+            totalJaulas++;
+            if (info.cat === 1) c1++;
+            else if (info.cat === 2) c2++;
+            else if (info.cat === 3) c3++;
+            else if (info.cat === 4) c45++;
+
+            if (!porCentro[centro]) {
+              porCentro[centro] = {
+                region: r._region,
+                centroNorm: r._centroNorm,
+                jaulas: []
+              };
+            }
+            porCentro[centro].jaulas.push({
+              jaula,
+              fechaInspeccion: fechaInsp,
+              fechaInstalacion: fechaInst,
+              fij5: r._fij5,
+              fij10: r._fij10,
+              info,
+              agua
+            });
+          }
+
+          shadow.getElementById("kpiTotal").textContent = totalJaulas;
+          shadow.getElementById("kpi1").textContent = c1;
+          shadow.getElementById("kpi2").textContent = c2;
+          shadow.getElementById("kpi3").textContent = c3;
+          shadow.getElementById("kpi45").textContent = c45;
+
+          const cont = shadow.getElementById("contenedor");
+          const entradas = Object.entries(porCentro).sort((a, b) => a[0].localeCompare(b[0], "es"));
+
+          if (!entradas.length) {
+            cont.innerHTML = `<div class="empty-state">No hay jaulas para ${regionFija} con el filtro seleccionado.</div>`;
+          } else {
+            cont.innerHTML = entradas.map(([centro, data]) => {
+              const jaulasOrdenadas = [...data.jaulas].sort(compararJaulasAsc);
+              const promAgua = formatearPromedioAgua(jaulasOrdenadas);
+              const tieneM2 = m2PorCentroNorm.has(data.centroNorm);
+              const lavadoInfo = formatearM2Lavados(
+                tieneM2 ? m2PorCentroNorm.get(data.centroNorm) : null,
+                tieneM2
+              );
+              return `
+                <section class="centro-bloque">
+                  <div class="centro-header">
+                    <div class="centro-titulo" title="${centro}">${centro}</div>
+                    <div class="centro-meta">
+                      <span class="prom-agua-tag" title="${promAgua.detalle}">${promAgua.texto}</span>
+                      <span class="lavado-tag ${tieneM2 ? "" : "sin-dato"}" title="${lavadoInfo.detalle}">${lavadoInfo.texto}</span>
+                      <span class="region-tag">${data.region}</span>
+                      <span class="centro-badge" title="Total jaulas en el centro">${jaulasOrdenadas.length}J</span>
+                    </div>
+                  </div>
+                  <div class="grilla">
+                    ${jaulasOrdenadas.map(j => `
+                      <div class="jaula ${j.info.clase}" title="Peceras (Nivel Fijación 5 y 10) | Región: ${data.region} | Centro: ${centro} | Jaula: ${j.jaula} | Fecha Insp: ${j.fechaInspeccion || 'N/A'} | Fecha Inst: ${j.fechaInstalacion || 'N/A'} | Fij5: ${j.fij5 || '—'} | Fij10: ${j.fij10 || '—'} | Ponderación: ${j.info.num} (${j.info.texto}) | ${j.agua.detalle} | ${lavadoInfo.detalle}">
+                        <div class="jaula-top"><i class="led"></i></div>
+                        <div class="jaula-num">${j.jaula}</div>
+                        <div class="jaula-estado">${j.info.texto}</div>
+                        <div class="jaula-agua" title="${j.agua.detalle}">${j.agua.texto}</div>
+                      </div>
+                    `).join("")}
+                  </div>
+                </section>
+              `;
+            }).join("");
+          }
+
+          const centrosMapa = new Map();
+          for (const r of datosGlobales) {
+            if (r._region === regionFija && r._centro) {
+              centrosMapa.set(r._centroNorm, r._centro);
+            }
+          }
+          for (const item of datosLavadoGlobales) {
+            if (obtenerRegion(item._centro) === regionFija && item._centro) {
+              centrosMapa.set(item._centroNorm, item._centro);
+            }
+          }
+
+          const puntos = [...centrosMapa.entries()]
+            .sort((a, b) => a[1].localeCompare(b[1], "es"))
+            .map(([centroNorm, nombreCentro], idx) => {
+              const coord = obtenerCoordenadaCentro(nombreCentro, idx, regionFija);
+              const eventos = eventosData2PorCentroNorm.get(centroNorm) || [];
+              const conFecha = eventos.filter(ev => Boolean(ev.fechaIso)).sort((a, b) => a.fechaIso.localeCompare(b.fechaIso));
+              const coincidenRango = conFecha.filter(ev => fechaDentroRango(ev.fechaIso, desde, hasta));
+              const enRango = hayFiltroFecha ? coincidenRango.length > 0 : conFecha.length > 0;
+              const listaMostrar = hayFiltroFecha ? coincidenRango : conFecha;
+              const ultimoEvento = listaMostrar[listaMostrar.length - 1];
+              const m2EnRango = listaMostrar.reduce((acc, ev) => acc + (ev.m2 || 0), 0);
+
+              return {
+                centro: nombreCentro,
+                centroNorm,
+                lat: coord.lat,
+                lon: coord.lon,
+                enRango,
+                fechaEnRango: ultimoEvento ? ultimoEvento.fechaIso : "",
+                m2EnRango
+              };
+            });
+
+          renderizarMapaPuntos(puntos);
+        }
+
+        shadow.getElementById("archivoData").addEventListener("change", async (e) => {
+          if (e.target.files?.[0]) {
+            await cargarArchivoData(e.target.files[0]);
+            e.target.value = "";
+          }
+        });
+
+        shadow.getElementById("archivoData2").addEventListener("change", async (e) => {
+          if (e.target.files?.[0]) {
+            await cargarArchivoData2(e.target.files[0]);
+            e.target.value = "";
+          }
+        });
+
+        shadow.getElementById("filtroCentro").addEventListener("change", renderizar);
+        shadow.getElementById("fechaIn").addEventListener("change", renderizar);
+        shadow.getElementById("fechaOut").addEventListener("change", renderizar);
+
+        sincronizarDataRemota();
+        setInterval(sincronizarDataRemota, POLL_MS);
+
+        return {
+          sincronizarDatos() {
+            actualizarOpcionesCentro();
+            renderizar();
+          }
+        };
+      }
+
+      instancias.push(crearInstancia("pecerasAysen", "Aysén"));
+      instancias.push(crearInstancia("pecerasMagallanes", "Magallanes"));
+    })();
+  </script>
+</body>
+
+</html>
